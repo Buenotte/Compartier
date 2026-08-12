@@ -1,0 +1,58 @@
+# ============================================================
+# COMPARTIER MASTER GITIGNORE
+# ============================================================
+
+# Heavy Video, Audio, and Rendered Media
+*.mp4
+*.mkv
+*.avi
+*.mov
+*.mp3
+*.wav
+*.m4a
+*.ogg
+*.png
+*.jpg
+*.jpeg
+*.webp
+*.gif
+
+# Exclude heavy asset & download directories
+downloads/
+assets/
+output/
+temp_clips/
+fotos/
+music/
+realistic_42_photos/
+video/
+uploads/
+
+# Node.js & Dependencies
+node_modules/
+package-lock.json
+yarn.lock
+dist/
+build/
+.vite/
+
+# Python Cache & Virtual Environments
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+env/
+
+# Environment Variables & Secret Keys
+.env
+.env.local
+.env.*.local
+*.log
+
+# System & OS Files
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/

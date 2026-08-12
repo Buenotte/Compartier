@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="UTF-8"><title>Storyboard-Editor</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',sans-serif;background:#1a1a2e;color:#eee;height:100vh;overflow:hidden}
+.top{background:#16213e;padding:10px 20px;display:flex;align-items:center;gap:15px;border-bottom:2px solid #0f3460;height:50px}
+.top h1{font-size:18px;color:#e94560;white-space:nowrap}
+.top select{padding:6px 12px;background:#0f3460;color:#eee;border:1px solid #e94560;border-radius:5px;font-size:14px}
+.top .st{margin-left:auto;color:#888;font-size:13px}
+.top .sv{padding:8px 20px;background:#27ae60;color:#fff;border:none;border-radius:5px;cursor:pointer;font-weight:bold;font-size:14px}
+.top .sv:hover{background:#2ecc71}
+.mn{display:flex;height:calc(100vh - 50px)}
+.lf{width:420px;min-width:420px;overflow-y:auto;background:#16213e;border-right:2px solid #0f3460}
+.bk{padding:10px 12px;border-bottom:1px solid #0f3460;cursor:pointer;transition:background .15s}
+.bk:hover{background:#1a2744}
+.bk.sel{background:#0f3460;border-left:4px solid #e94560}
+.bk .nm{display:inline-block;width:28px;height:28px;line-height:28px;text-align:center;background:#e94560;color:#fff;border-radius:50%;font-size:13px;font-weight:bold;margin-right:8px;vertical-align:top}
+.bk .tx{font-size:12px;color:#bbb;line-height:1.4;display:inline-block;width:calc(100% - 40px);vertical-align:top}
+.bk .kw{display:block;margin-top:6px;padding:4px 8px;border-radius:4px;font-size:11px;font-weight:bold}
+.bk .kw.ok{background:#27ae60;color:#fff}
+.bk .kw.no{background:#555;color:#aaa}
+.bk .kw .rm{cursor:pointer;opacity:.8;margin-left:8px;color:#ff4d4d;font-weight:bold;transition:transform .1s}
+.bk .kw .rm:hover{opacity:1;transform:scale(1.3);color:#ff0000}
+.bk .dur{float:right;background:#e94560;color:#fff;padding:2px 6px;border-radius:4px;font-size:10px;font-weight:bold;margin-top:4px}
+.rt{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.sb{padding:12px 15px;background:#16213e;display:flex;gap:8px;border-bottom:1px solid #0f3460}
+.sb input{flex:1;padding:10px 14px;font-size:16px;border:2px solid #0f3460;border-radius:6px;background:#1a1a2e;color:#eee;outline:none}
+.sb input:focus{border-color:#e94560}
+.sb button{padding:10px 20px;background:#e94560;color:#fff;border:none;border-radius:6px;cursor:pointer;font-weight:bold;font-size:16px}
+.hi{padding:8px 15px;font-size:12px;color:#e94560;background:#16213e}
+.si{padding:8px 15px;font-size:13px;color:#888;background:#16213e}
+.si b{color:#e94560}
+.gd{display:flex;flex-wrap:wrap;gap:25px;padding:20px;overflow:auto;flex:1;align-content:flex-start}
+.cd{background:#16213e;border-radius:10px;overflow:hidden;border:2px solid #0f3460;transition:transform .1s,box-shadow .1s;width:640px;flex-shrink:0}
+.cd:hover{transform:scale(1.02);box-shadow:0 8px 25px rgba(233,69,96,.3);z-index:2}
+.cd video{width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;background:#000;display:block}
+.ci{padding:12px 15px;display:flex;justify-content:space-between;align-items:center}
+.ci .me{font-size:13px;color:#aaa}
+.ci .me b{color:#e94560}
+.ci .as{padding:5px 12px;background:#e94560;color:#fff;border:none;border-radius:4px;font-size:12px;cursor:pointer;font-weight:bold}
+.ci .as:hover{background:#c73652}
+.tt{position:fixed;bottom:20px;right:20px;background:#27ae60;color:#fff;padding:12px 24px;border-radius:8px;font-size:15px;display:none;z-index:999}
+</style></head><body>
+<div class="top">
+<h1>Themen-Editor</h1>
+<select id="pj" onchange="loadP()"></select>
+<button class="sv" onclick="save()">Speichern</button>
+<span class="st" id="st"></span>
+</div>
+<div class="mn">
+<div class="lf" id="bks"></div>
+<div class="rt">
+<div class="sb">
+<input type="text" id="q" placeholder="Keyword (DE/EN)..." onkeydown="if(event.key==='Enter')doSearch()">
+<select id="src" style="padding:10px;border-radius:4px;background:#16213e;color:#fff;border:1px solid #0f3460;cursor:pointer;">
+  <option value="px">Pexels</option>
+  <option value="pb">Pixabay (KI / Free)</option>
+  <option value="yt">YouTube (YT)</option>
+</select>
+<button onclick="doSearch()">Suchen</button>
+</div>
+<div class="hi" id="hi">Waehle links einen Textblock, suche rechts ein Video, klick Zuweisen</div>
+<div class="si" id="si"></div>
+<div class="gd" id="gd"></div>
+</div></div>
+<div class="tt" id="tt"></div>
+<script>
+console.log("=========================================");
+console.log("====== COMPARTIER THEMEN EDITOR V7 (SMART PREVIEW) ======");
+console.log("=========================================");
+
+let S=[],O={},B=[],sel=null,proj='',dirty=false;
+
+async function init(){
+  try {
+    const r=await(await fetch('/api/themes?t=' + new Date().getTime())).json();
+    console.log("Themes geladen:", r);
+    const pj=document.getElementById('pj');
+    if(Array.isArray(r) && r.length > 0) {
+      pj.innerHTML=r.map(function(p){return '<option>'+p+'</option>';}).join('');
+      proj=r[0];
+    } else {
+      console.warn("API brachte keine Themen, nutze Fallback-Optionen aus HTML.");
+      proj=pj.value;
+    }
+    if(proj) loadP();
+  } catch(e){ 
+    console.error(e);
+    const pj=document.getElementById('pj');
+    proj=pj.value;
+    if(proj) loadP();
+  }
+}
+
+async function loadP(){
+  proj=document.getElementById('pj').value;
+  try {
+    const cb = '&t=' + new Date().getTime();
+    const d=await(await fetch('/api/load?theme='+encodeURIComponent(proj)+cb)).json();
+    const b=await(await fetch('/api/broll-files?theme='+encodeURIComponent(proj)+cb)).json();
+    if(d.error){document.getElementById('hi').textContent='Fehler: '+d.error;return;}
+    S=d.segments||[];O=d.overrides||{};B=b.files||[];sel=null;dirty=false;render();upd();
+  } catch(e){ document.getElementById('hi').textContent='Ladefehler: '+e.message; }
+}
+
+function render(){
+  var h='';
+  for(var i=0;i<S.length;i++){
+    var s=S[i], id=String(s.segment_id), rawKw=O[id]||s.query||'', sl=(sel===id?' sel':'');
+    var dStr = s.duration ? (parseFloat(s.duration).toFixed(1) + 's') : '';
+    var timeRange = (s.start_time !== undefined && s.end_time !== undefined) ? (fmtT(s.start_time) + ' - ' + fmtT(s.end_time)) : '';
+    
+    // 1. Manuelle Zuweisungen
+    var kws = typeof rawKw === 'string' ? rawKw.split(',').filter(Boolean) : [];
+    var kwHtml = '';
+    if(kws.length > 0) {
+        for(var j=0; j<kws.length; j++){
+            var disp=kws[j];
+            if(disp.startsWith('yt:')) disp='YT: '+disp.substring(3);
+            else if(disp.startsWith('px:')) disp='Pexels MP4';
+            else if(disp.startsWith('pb:')) disp='Pixabay MP4';
+            
+            var upBtn = (j > 0) ? '<span class="rm" style="background:#2980b9;color:#fff;padding:2px 6px;border-radius:3px;font-size:16px;margin-right:5px" title="Nach oben" onclick="event.stopPropagation();moveVideo(\''+id+'\',\''+kws[j]+'\', -1)">\u25b2</span>' : '<span style="width:28px;display:inline-block"></span>';
+            var dnBtn = (j < kws.length - 1) ? '<span class="rm" style="background:#2980b9;color:#fff;padding:2px 6px;border-radius:3px;font-size:16px;margin-right:5px" title="Nach unten" onclick="event.stopPropagation();moveVideo(\''+id+'\',\''+kws[j]+'\', 1)">\u25bc</span>' : '<span style="width:28px;display:inline-block"></span>';
+            var rmBtn = '<span class="rm" style="background:#c0392b;color:#fff;padding:2px 8px;border-radius:3px;font-size:16px;margin-left:auto" title="Entfernen" onclick="event.stopPropagation();removeVideo(\''+id+'\',\''+kws[j]+'\')">\u2716</span>';
+            
+            kwHtml += '<div class="kw ok" style="cursor:pointer;display:flex;align-items:center;padding:8px 12px;margin-top:6px;width:100%;border-radius:6px;background:#2c3e50;border:1px solid #3498db" onclick="previewVideo(event, \''+kws[j]+'\', \''+id+'\', '+j+')">'
+                    + '<span style="font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1">' + esc(disp) + '</span>'
+                    + '<div style="display:flex;gap:4px;align-items:center">' + upBtn + dnBtn + rmBtn + '</div></div>';
+        }
+    }
+
+    // 2. Automatische Clips (System Auswahl)
+    var autoHtml = '';
+    var sceneFiles = B.filter(function(f){ 
+        var sceneStr = parseInt(id) < 10 ? '0' + id : id;
+        var isMatch = f.startsWith('scene_' + sceneStr + '_') || f === ('scene_' + sceneStr + '.mp4');
+        var isAlreadyInManual = (O[id] || '').includes(f) || (O[id] && (O[id].includes('yt:') || O[id].includes('px:') || O[id].includes('pb:')));
+        return isMatch && !isAlreadyInManual;
+    });
+    if(sceneFiles.length > 0) {
+        for(var k=0; k<sceneFiles.length; k++){
+            var f = sceneFiles[k];
+            var url = '/themes/' + proj + '/broll/' + f;
+            var delBtn = '<span class="rm" title="Datei l\u00f6schen" onclick="event.stopPropagation();deleteBroll(\''+f+'\')">\u2716</span>';
+            var proBtn = '<span class="rm" style="color:#27ae60;margin-left:6px" title="Zu meiner Auswahl hinzuf\u00fcgen" onclick="event.stopPropagation();promoteBroll(\''+f+'\')">\u21a5</span>';
+            autoHtml += '<span class="kw" style="background:#444;color:#eee;cursor:pointer;margin-right:6px;margin-top:6px;padding:4px 8px;border-radius:4px;display:inline-flex;align-items:center;font-size:11px" onclick="previewVideo(event, \''+url+'\')">'
+                     + 'Clip ' + (k+1) + proBtn + delBtn + '</span>';
+        }
+    }
+
+    var finalHtml = '';
+    if(kwHtml) finalHtml += '<div style="margin-top:8px"><b style="font-size:10px;color:#3498db;display:block;margin-bottom:6px">DEINE AUSWAHL:</b><div style="display:flex;flex-direction:column">' + kwHtml + '</div></div>';
+    if(autoHtml) finalHtml += '<div style="margin-top:12px"><b style="font-size:10px;color:#888;display:block;margin-bottom:6px">SYSTEM AUSWAHL:</b><div style="display:flex;flex-wrap:wrap;gap:6px">' + autoHtml + '</div></div>';
+    
+    if(!finalHtml) finalHtml = '<div style="margin-top:8px;color:#555;font-size:11px">- keine Clips zugewiesen -</div>';
+
+    var t=s.text;
+    h+='<div class="bk'+sl+'" onclick="pick(\''+id+'\')">'
+      +'<span class="nm">'+id+'</span>'
+      +(dStr?'<span class="dur">'+dStr+'</span>':'')
+      +(timeRange?'<div style="font-size:10px;color:#e94560;margin-top:2px;font-weight:bold">'+timeRange+'</div>':'')
+      +'<span class="tx">'+esc(t)
+      +'<div>'+finalHtml+'</div></span></div>';
+  }
+  document.getElementById('bks').innerHTML=h;
+}
+
+function pick(id){sel=id;render();
+  var s=S.find(function(x){return String(x.segment_id)===id;});
+  if(s) document.getElementById('hi').innerHTML='Szene <b>'+id+'</b>: '+esc(s.text);
+}
+
+function assign(kw){
+  if(!sel){toast('Zuerst Szene wählen!','#e94560');return;}
+  var currentStr = O[sel] || '';
+  var current = typeof currentStr === 'string' ? currentStr.split(',').filter(Boolean) : [];
+  if(current.indexOf(kw) === -1) {
+      current.push(kw);
+      O[sel] = current.join(',');
+      dirty=true;render();upd();
+      toast('Video hinzugefuegt!','#27ae60');
+  } else {
+      toast('Video bereits zugewiesen!','#e94560');
+  }
+}
+
+function removeVideo(id, kwToDel){
+  var currentStr = O[id] || '';
+  var current = typeof currentStr === 'string' ? currentStr.split(',').filter(Boolean) : [];
+  current = current.filter(function(x){ return x !== kwToDel && x !== undefined; });
+  if(current.length > 0){
+      O[id] = current.join(',');
+  } else {
+      delete O[id];
+  }
+  dirty=true;render();upd();
+}
+
+async function moveVideo(id, kw, direction){
+  var currentStr = O[id] || '';
+  var current = typeof currentStr === 'string' ? currentStr.split(',').filter(Boolean) : [];
+  var idx = current.indexOf(kw);
+  if (idx < 0) return;
+  var newIdx = idx + direction;
+  if(newIdx >= 0 && newIdx < current.length){
+      var temp = current[idx];
+      current[idx] = current[newIdx];
+      current[newIdx] = temp;
+      O[id] = current.join(',');
+      dirty=true; render(); upd();
+      await save(); // Sofort speichern
+  }
+}
+
+async function deleteBroll(filename){
+  if(!confirm('M\u00f6chtest du die Datei "'+filename+'" wirklich unwiderruflich l\u00f6schen?')) return;
+  await save(); // Automatisch speichern vor dem L\u00f6schen, damit Zuweisungen erhalten bleiben
+  try {
+    const r = await(await fetch('/api/delete-broll?theme='+encodeURIComponent(proj)+'&file='+encodeURIComponent(filename), {method:'POST'})).json();
+    if(r.ok){
+      toast('Datei gel\u00f6scht!','#27ae60');
+      loadP(); // Neu laden um Liste zu aktualisieren
+    } else {
+      alert('Fehler: '+r.error);
+    }
+  } catch(e){ alert('L\u00f6schfehler: '+e.message); }
+}
+
+async function promoteBroll(filename){
+  if(!sel){toast('Zuerst Block w\u00e4hlen!','#e94560');return;}
+  assign('file:'+filename);
+}
+
+function previewVideo(e, vid, sceneId, idx){
+  e.stopPropagation();
+  
+  // Smart-Check: Pruefen ob die Datei bereits lokal heruntergeladen wurde!
+  if (sceneId && typeof idx === 'number') {
+      var sceneStr = parseInt(sceneId) < 10 ? '0' + sceneId : sceneId;
+      var f_idx = 'scene_' + sceneStr + '_' + (idx + 1) + '.mp4';
+      var f_single = 'scene_' + sceneStr + '.mp4';
+      
+      // Falls wir mehrere Clips haben (idx > 0), ist f_idx die richtige Wahl.
+      // Falls idx 0 ist, koennte es f_single oder f_idx sein.
+      if (B.includes(f_idx)) {
+          vid = 'file:' + f_idx;
+      } else if (idx === 0 && B.includes(f_single)) {
+          vid = 'file:' + f_single;
+      }
+  }
+
+  document.getElementById('si').innerHTML='Vorschau für: <b>'+esc(vid)+'</b>';
+  var isYt = vid.startsWith('yt:');
+  var isPb = vid.startsWith('pb:');
+  var isPx = vid.startsWith('px:');
+  var h = '<div class="cd">';
+  
+  if(isYt){
+      var ytParts = vid.substring(3).split(':');
+      var ytId = ytParts[0].split('&')[0]; // Entferne URL-Parameter wie &t=...
+      var start = ytParts[1] || 0;
+      var embedUrl = 'https://www.youtube.com/embed/' + ytId + '?start=' + start + '&autoplay=1&mute=1';
+      h += '<iframe width="100%" height="360" src="' + embedUrl + '" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen style="width:100%;aspect-ratio:16/9;border-radius:8px"></iframe>';
+  } else {
+      var url = vid;
+      if(isPb || isPx) url = vid.substring(3);
+      if(vid.startsWith('file:')) url = '/themes/' + proj + '/broll/' + vid.substring(5);
+      h += '<video src="'+url+'" controls autoplay muted style="width:100%;height:auto;aspect-ratio:16/9;background:#000;display:block"></video>';
+  }
+  h += '<div class="ci"><span class="me"><b>Zugewiesenes Video abspielen</b></span></div></div>';
+  var target = document.getElementById('pre') || document.getElementById('gd');
+  if(target) target.innerHTML = h;
+}
+
+async function save(){
+  await fetch('/api/save',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({theme:proj,overrides:O})});
+  dirty=false;upd();toast('Gespeichert!','#27ae60');
+}
+
+function upd(){
+  var t=S.length,d=Object.keys(O).filter(function(k){return O[k];}).length;
+  document.getElementById('st').textContent=d+'/'+t+(dirty?' *':' OK');
+}
+
+var currentPage = 1;
+  async function doSearch(isMore){
+    if(isMore !== true) currentPage = 1;
+    var q=document.getElementById('q').value.trim();if(!q)return;
+    var selSrc = document.getElementById('src').value;
+    if(!isMore) {
+      document.getElementById('si').textContent='Suche...';
+      document.getElementById('gd').innerHTML='';
+    } else {
+      document.getElementById('si').textContent='Lade weitere 50 Videos...';
+    }
+    try {
+      var d=await(await fetch('/api/search?q='+encodeURIComponent(q)+'&src='+selSrc+'&page='+currentPage)).json();
+      document.getElementById('si').innerHTML='<b>'+d.total+'</b> Videos gefunden';
+      var h='';
+      for(var i=0;i<d.videos.length;i++){
+        var v=d.videos[i];
+        var isYt = v.id && String(v.id).startsWith('yt:');
+        var isPb = v.id && String(v.id).startsWith('pb:');
+          var eq = (isYt || isPb) ? v.id : ('px:' + v.preview);
+        h+='<div class="cd">'
+              +(isYt?'<div style="width:100%;height:auto;aspect-ratio:16/9;background:url(&quot;'+v.thumb.split("?")[0]+'&quot;) center/cover;position:relative"><a href="https://www.youtube.com/watch?v='+v.id.substring(3)+'" target="_blank" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-decoration:none;font-size:48px;color:#e94560;text-shadow:0 0 10px #000">&#9658;</a></div>'
+          :'<video src="'+v.preview+'" poster="'+v.thumb+'" muted loop onmouseover="this.play()" onmouseout="this.pause();this.currentTime=0"></video>')
+          +'<div class="ci"><span class="me"><b>'+v.duration+'s</b> '+(v.width?v.width+'x'+v.height:'-')+'</span>'
+          +'<button class="as" onclick="assign(\''+eq+'\')">Zuweisen</button></div></div>';
+      }
+      var ob = document.getElementById('nmBtn'); if(ob) ob.remove();
+      var b = d.videos.length > 0 ? '<div id="nmBtn" style="grid-column: 1 / -1; text-align: center; padding: 20px 0;"><button onclick="currentPage++;doSearch(true)" style="padding: 10px 20px; font-size: 16px; cursor: pointer; background: #0078d7; color: #fff; border: none; border-radius: 4px;">Nächste 50 Videos laden</button></div>' : '';
+      if(!isMore){
+        document.getElementById('gd').innerHTML = h ? (h+b) : '<div style="text-align:center;padding:40px;color:#555;grid-column:1/-1">Nichts gefunden</div>';
+      } else {
+        document.getElementById('gd').innerHTML += (h+b);
+      }
+  } catch(e){ document.getElementById('si').textContent='Suchfehler: '+e.message; }
+}
+
+function toast(m,c){var e=document.getElementById('tt');e.textContent=m;e.style.background=c;e.style.display='block';setTimeout(function(){e.style.display='none';},2500);}
+function fmtT(s){if(s===undefined)return '';var m=Math.floor(s/60),sec=Math.floor(s%60);return (m<10?'0':'')+m+':'+(sec<10?'0':'')+sec;}
+function esc(s){var d=document.createElement('div');d.textContent=s;return d.innerHTML;}
+init();
+</script></body></html>
