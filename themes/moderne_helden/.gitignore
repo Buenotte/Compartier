@@ -1,0 +1,26 @@
+# Heavy media files (videos, audio, temp rendered clips)
+*.mp4
+*.avi
+*.mov
+*.wav
+*.mp3
+output/
+temp_clips/
+fotos/
+music/
+realistic_42_photos/
+
+# Environment and sensitive keys
+.env
+.env.local
+*.log
+
+# System files
+thumbs.db
+Desktop.ini
+.DS_Store
+
+# Node / Python cache
+node_modules/
+__pycache__/
+*.pyc
